@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REDLINE RP — Прототип лаунчера</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #141822;
+      --panel-2: #1c2230;
+      --accent: #ff2a55;
+      --accent-2: #00e5ff;
+      --text: #f3f6fc;
+      --muted: #8b95a8;
+      --ok: #2ee59d;
+      --warn: #ffb020;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1a1226 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+    .app {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.55);
+    }
+    .top {
+      padding: 16px 18px;
+      background: linear-gradient(135deg, rgba(255,42,85,.22), rgba(0,229,255,.12));
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { font-weight: 900; letter-spacing: .8px; font-size: 18px; }
+    .brand span { color: var(--accent); }
+    .badge {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: rgba(46,229,157,.15); color: var(--ok); border: 1px solid rgba(46,229,157,.35);
+    }
+    .body { padding: 16px; display: grid; gap: 14px; }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.12); background: #0e121a; color: var(--text);
+      font-size: 14px;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      width: 100%; padding: 12px 14px; border: 0; border-radius: 12px;
+      font-weight: 700; font-size: 14px; cursor: pointer; color: #fff;
+      background: linear-gradient(90deg, var(--accent), #ff5c38);
+    }
+    button.secondary { background: #262e40; color: var(--text); }
+    button.ok { background: #147a57; }
+    .hud {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;
+    }
+    .stat { background: #0e121a; padding: 10px; border-radius: 10px; }
+    .stat b { display: block; font-size: 15px; color: var(--accent-2); }
+    .stat small { color: var(--muted); font-size: 11px; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .tab { padding: 9px; font-size: 12px; border-radius: 10px; background: #0e121a; color: var(--muted); }
+    .tab.active { background: var(--accent); color: #fff; }
+    .log {
+      max-height: 170px; overflow-y: auto; background: #0a0d12;
+      border-radius: 10px; padding: 10px; font-size: 12px; line-height: 1.5;
+    }
+    .warn { color: var(--warn); font-size: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <div class="brand">REDLINE <span>RP</span></div>
+      <div class="badge" id="onlineBadge">● 412 / 1000</div>
+    </div>
+
+    <div class="body" id="launcherView">
+      <div class="card">
+        <label>Игровой ник (Формат: Name_Surname)</label>
+        <input id="nickInput" value="Roy_Brigada" />
+      </div>
+      <div class="card">
+        <label>Сервер</label>
+        <select id="serverSelect">
+          <option value="STAVROPOL #01">STAVROPOL #01 — Дрифт & RP (пинг 24мс)</option>
+          <option value="MOSCOW #02">MOSCOW #02 — Стрит-рейсинг (пинг 31мс)</option>
+          <option value="REDLINE TEST">REDLINE TEST — Песочница (пинг 19мс)</option>
+        </select>
+      </div>
+      <button onclick="enterGame()">ИГРАТЬ (ДЕМО-ВХОД)</button>
+      <p class="warn">Это браузерный прототип интерфейса и логики, не полноценный APK-клиент CRMP.</p>
+    </div>
+
+    <div class="body hidden" id="gameView">
+      <div class="hud">
+        <div class="stat"><b id="hudCash">250 000 ₽</b><small>Наличные</small></div>
+        <div class="stat"><b id="hudDrift">0 pts</b><small>Дрифт-очки</small></div>
+        <div class="stat"><b id="hudRep">1 240</b><small>Репутация семьи</small></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="setTab('car', this)">Авто и /trade</button>
+        <button class="tab" onclick="setTab('fam', this)">Семья</button>
+        <button class="tab" onclick="setTab('rp', this)">RP-чат</button>
+      </div>
+
+      <div class="card" id="tab-car">
+        <div style="font-weight:700;margin-bottom:6px;">BMW M5 F90 Comp • Гос: A777AA|05</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          Пресет: Sport+ • Выхлоп: Stage 2 • Винил: Neon Red • Пробег: 1 420 км
+        </div>
+        <div class="row">
+          <button class="secondary" onclick="doDrift()">Дрифт-заезд (+)</button>
+          <button class="ok" onclick="openTradeCheck()">Антискам /trade</button>
+        </div>
+      </div>
+
+      <div class="card hidden" id="tab-fam">
+        <div style="font-weight:700;margin-bottom:6px;">Семья: TIKTOK FAMILY</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          База: /fh 5120 • Участников: 38 • Автопарк: 9 авто
+        </div>
+        <button class="secondary" onclick="famContract()">Выполнить контракт (+15 000 ₽)</button>
+      </div>
+
+      <div class="card hidden" id="tab-rp">
+        <div class="row" style="margin-bottom:8px;">
+          <input id="rpCmd" placeholder="/me открыл капот и проверил масло" />
+          <button onclick="sendRp()">Отправить</button>
+        </div>
+      </div>
+
+      <div class="log" id="logBox"></div>
+      <button class="secondary" onclick="leaveGame()">Выйти в лаунчер</button>
+    </div>
+  </div>
+
+  <script>
+    let cash = 250000, drift = 0, rep = 1240;
+    const log = (t) => {
+      const el = document.getElementById('logBox');
+      el.innerHTML += `<div>${t}</div>`;
+      el.scrollTop = el.scrollHeight;
+    };
+    const syncHud = () => {
+      document.getElementById('hudCash').textContent = cash.toLocaleString('ru-RU') + ' ₽';
+      document.getElementById('hudDrift').textContent = drift + ' pts';
+      document.getElementById('hudRep').textContent = rep.toLocaleString('ru-RU');
+    };
+    function enterGame() {
+      const nick = document.getElementById('nickInput').value.trim() || 'Player_One';
+      const srv = document.getElementById('serverSelect').value;
+      document.getElementById('launcherView').classList.add('hidden');
+      document.getElementById('gameView').classList.remove('hidden');
+      log(`<span style="color:#2ee59d">[CONNECTED]</span> ${nick} на ${srv}`);
+      syncHud();
+    }
+    function leaveGame() {
+      document.getElementById('gameView').classList.add('hidden');
+      document.getElementById('launcherView').classList.remove('hidden');
+    }
+    function setTab(name, btn) {
+      ['car','fam','rp'].forEach(k => document.getElementById('tab-'+k).classList.add('hidden'));
+      document.getElementById('tab-'+name).classList.remove('hidden');
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function doDrift() {
+      const pts = Math.floor(Math.random() * 450) + 150;
+      drift += pts; cash += pts * 12; rep += 15;
+      log(`<span style="color:#00e5ff">[DRIFT]</span> +${pts} pts, награда ${pts*12} ₽`);
+      syncHud();
+    }
+    function openTradeCheck() {
+      log(`<span style="color:#ffb020">[ANTISCAM /trade]</span> Подтверждение: BMW M5 F90 (Sport+, НЕ сток) за 180 000 ₽. Подмена заблокирована.`);
+    }
+    function famContract() {
+      cash += 15000; rep += 50;
+      log(`<span style="color:#2ee59d">[FAM]</span> Контракт закрыт: +15 000 ₽, +50 репутации.`);
+      syncHud();
+    }
+    function sendRp() {
+      const inp = document.getElementById('rpCmd');
+      const v = inp.value.trim();
+      if (!v) return;
+      log(`[RP] ${document.getElementById('nickInput').value}: ${v}`);
+      inp.value = '';
+    }
+  </script>
+</body>
+</html>
